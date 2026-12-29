@@ -1,0 +1,991 @@
+<!doctype html><html lang="hu"><head><meta charset="utf-8"><title>GPSE Edzés</title><meta name="theme-color" content="#00041c"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&family=Barlow+Condensed:wght@400;500;600;700;900&display=swap">
+<style>
+/* Layout: phone-sized app shell on the GPSE dark-blue brand ground (radial mid-blue glow, dot cloud, logo underprint), notes column beside it on wide screens. Single dark theme by brand choice. */
+:root{
+  color-scheme:dark;
+  --gp-black:#050505; --gp-navy:#00041c; --gp-mid:#034e6b; --gp-cyan:#64ffff; --gp-white:#ffffff; --gp-red:#ff1e23;
+  --bg:var(--gp-navy); --surface:#06142c; --surface-2:#0a2140; --line:rgba(100,255,255,.16);
+  --fg:var(--gp-white); --muted:#a3bccb; --navy:var(--gp-navy); --navy-fg:var(--gp-white);
+  --accent:var(--gp-cyan); --accent-soft:rgba(100,255,255,.12); --accent-fg:var(--gp-navy);
+  --good:var(--gp-cyan); --good-soft:rgba(100,255,255,.12); --warn:var(--gp-red); --info:#9fe3f5; --info-soft:rgba(3,78,107,.6);
+  --font-display:"Lexend",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-body:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --shadow:0 24px 60px rgba(0,0,0,.55);
+  --dots:radial-gradient(circle,rgba(100,255,255,.9) 0 1.1px,transparent 1.6px);
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{background:radial-gradient(ellipse 70% 60% at 22% 30%,rgba(3,78,107,.95),rgba(3,78,107,0) 70%),var(--gp-navy);background-attachment:fixed;color:var(--fg);font-family:var(--font-body);font-size:17px;line-height:1.4;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gp-cyan);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.page{display:grid;grid-template-columns:minmax(0,400px) minmax(0,440px);gap:44px;justify-content:center;align-items:start;
+  padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.phone{position:relative;width:100%;height:800px;max-height:calc(100vh - 64px);min-height:620px;border-radius:34px;border:8px solid var(--gp-black);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;
+  background:radial-gradient(circle at 70% 38%,rgba(3,78,107,1),rgba(3,78,107,0) 62%),var(--gp-navy)}
+@media (max-width:860px){
+  .page{grid-template-columns:minmax(0,1fr);padding-block:0 24px;padding-left:0;padding-right:0;gap:24px}
+  .phone{border:0;border-radius:0;height:100vh;height:100dvh;max-height:none;box-shadow:none}
+  .notes{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+}
+
+/* App header: black fading to transparent, dot cloud underprint */
+.appbar{position:relative;background:linear-gradient(180deg,var(--gp-black) 0%,rgba(5,5,5,.6) 70%,rgba(5,5,5,0) 100%);color:var(--fg);padding:14px 16px 12px;display:flex;flex-direction:column;gap:12px;flex:none;overflow:hidden}
+.appbar::after{content:"";position:absolute;inset:0;background-image:var(--dots);background-size:8px 6px;opacity:.35;pointer-events:none;
+  -webkit-mask-image:linear-gradient(170deg,transparent 30%,#000 75%,transparent 100%),linear-gradient(90deg,transparent,#000 55%);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(170deg,transparent 30%,#000 75%,transparent 100%),linear-gradient(90deg,transparent,#000 55%);mask-composite:intersect}
+.appbar > *{position:relative;z-index:1}
+.appbar-top{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;flex:none;display:block}
+.brand{font-family:var(--font-display);font-weight:800;font-size:19px;letter-spacing:.02em;line-height:1}
+.brand small{display:block;font-family:var(--font-body);font-weight:500;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.role[hidden]{display:none!important}
+.role{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:6px;padding:3px;background:rgba(0,4,28,.6)}
+.role button{border:0;background:transparent;padding:5px 10px;border-radius:4px;font-family:var(--font-display);font-size:12px;font-weight:600;color:var(--muted)}
+.role button:disabled{opacity:.35;cursor:not-allowed}
+.role button[aria-pressed="true"]{background:var(--gp-cyan);color:var(--gp-navy)}
+.sections{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.sections button{flex:none;border:1px solid var(--line);background:rgba(0,4,28,.5);color:var(--fg);padding:6px 16px;font-family:var(--font-display);font-size:13px;font-weight:600;
+  clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+.sections button[aria-pressed="true"]{background:var(--gp-mid);border-color:var(--gp-mid)}
+
+.screen{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.screen > *{flex-shrink:0}
+.h2{font-family:var(--font-display);font-weight:700;font-size:21px;margin:0;line-height:1.15;text-wrap:balance}
+.eyebrow{font-family:var(--font-body);font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+.muted{color:var(--muted)}
+.card{background:rgba(0,4,28,.72);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:10px}
+.spacer{flex:1}
+strong,b{font-family:var(--font-display);font-weight:600}
+
+/* Tab bar */
+.chat{display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.cday{align-self:center;font-family:var(--font-display);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:6px}
+.cmsg{display:flex;gap:8px;align-items:flex-end;max-width:86%}
+.cmsg.mine{align-self:flex-end;flex-direction:row-reverse}
+.cbub{background:rgba(0,4,28,.72);border:1px solid var(--line);border-radius:12px 12px 12px 4px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;font-size:16px;line-height:1.3;min-width:0}
+.cbub b{font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--gp-cyan)}
+.cmsg.mine .cbub{background:var(--gp-cyan);color:var(--gp-navy);border-color:transparent;border-radius:12px 12px 4px 12px}
+.cbub time,.csys time{font-size:12px;opacity:.65;align-self:flex-end}
+.csys{align-self:center;width:92%;box-sizing:border-box;display:flex;align-items:center;gap:8px;max-width:92%;background:var(--accent-soft);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:15px;line-height:1.25}
+.csys.c-inj{border-color:rgba(255,30,35,.45);background:rgba(255,30,35,.08)}
+.csys .inj{flex:none}
+.csys span{flex:1;min-width:0}
+.composer{position:sticky;bottom:-16px;display:flex;gap:8px;padding:10px 0 4px;background:linear-gradient(transparent,var(--gp-navy) 30%)}
+.composer input{flex:1;min-width:0;background:rgba(0,4,28,.9);border:1px solid var(--line);border-radius:22px;padding:11px 16px;color:var(--fg);font:inherit;font-size:16px}
+.composer .btn{border-radius:50%;width:44px;height:44px;padding:0}
+.composer .btn svg{width:20px;height:20px}
+.tabbar{flex:none;display:flex;background:var(--gp-black);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabbar button{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;font-family:var(--font-display);font-size:11px;font-weight:500;color:var(--muted);position:relative}
+.tabbar button[aria-current="page"]{color:var(--gp-cyan)}
+.tabbar button[aria-current="page"]::before{content:"";position:absolute;top:-7px;left:30%;right:30%;height:3px;background:var(--gp-cyan)}
+.tabbar svg{width:22px;height:22px}
+.dot{position:absolute;top:4px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:var(--gp-red);border:2px solid var(--gp-black)}
+
+/* Buttons & chips */
+.btn{border:0;border-radius:6px;padding:12px 16px;font-family:var(--font-display);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:var(--gp-cyan);color:var(--gp-navy)}
+.btn-ghost{background:transparent;border:1px solid rgba(100,255,255,.45);color:var(--fg)}
+.btn-danger{background:transparent;border:1px solid var(--line);color:var(--fg)}
+.btn-block{width:100%}
+.btn-sm{padding:7px 12px;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-display);font-size:11px;font-weight:600;padding:4px 9px;border-radius:4px;white-space:nowrap}
+.chip-good{background:var(--good-soft);color:var(--gp-cyan)}
+.chip-warn{background:transparent;color:var(--gp-red);box-shadow:inset 0 0 0 1px var(--gp-red)}
+.chip-info{background:var(--info-soft);color:var(--info)}
+.chip-accent{background:var(--accent-soft);color:var(--gp-cyan)}
+.sim{display:inline-block;font-family:var(--font-display);font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fg);border:1px dashed rgba(255,255,255,.5);padding:1px 5px;border-radius:3px;vertical-align:middle}
+
+/* Training card */
+.tdate{display:flex;align-items:center;gap:12px}
+.cal{width:56px;flex:none;text-align:center;background:var(--gp-mid);padding:6px 0 7px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.cal b{display:block;font-family:var(--font-display);font-weight:800;font-size:24px;line-height:1}
+.cal span{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--fg)}
+.tmeta{min-width:0}
+.tmeta strong{display:block;font-size:16px}
+.tmeta span{font-size:15px;color:var(--muted)}
+.meter{position:relative;height:10px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:4px}
+.meter i{position:absolute;inset:0 auto 0 0;border-radius:2px;background:var(--gp-red);transition:width .35s ease}
+.meter.ok i{background:var(--gp-cyan)}
+.meter.full i{background:linear-gradient(90deg,var(--gp-mid),var(--gp-cyan))}
+.meter .min{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--fg)}
+.meter-legend{position:relative;height:17px;font-size:14px;color:var(--muted);margin-top:3px}
+.meter-legend span{position:absolute;top:0;white-space:nowrap}
+.count{font-family:var(--font-display);font-weight:800;font-size:30px;line-height:1}
+.count small{font-size:15px;color:var(--muted);font-weight:500}
+.roster{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
+.roster li{display:flex;align-items:center;gap:6px;min-width:0}
+.roster li .n{width:22px;flex:none;text-align:right;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.roster li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-display);font-size:13px}
+.roster li.me .nm{font-weight:700;color:var(--gp-cyan)}
+.roster svg{width:15px;height:15px;flex:none}
+details summary{cursor:pointer;font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--gp-cyan);list-style:none}
+details summary::-webkit-details-marker{display:none}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface-2);border-radius:6px;padding:8px 10px;font-size:16px}
+
+/* Streak hero with logo underprint */
+.streak{position:relative;overflow:hidden;border:0;background:radial-gradient(circle at 85% 30%,rgba(100,255,255,.28),rgba(100,255,255,0) 55%),linear-gradient(135deg,var(--gp-mid),var(--gp-navy) 85%)}
+.streak::before{content:"";position:absolute;right:-46px;top:-34px;width:210px;height:240px;background:var(--gp-cyan);opacity:.15;-webkit-mask:var(--mark) no-repeat center/contain;mask:var(--mark) no-repeat center/contain;pointer-events:none}
+.streak > *{position:relative}
+.streak .big{font-family:var(--font-display);font-weight:800;font-size:36px;line-height:1}
+.steps{display:flex;gap:5px}
+.steps span{flex:1;height:6px;background:rgba(255,255,255,.18);clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%)}
+.steps span.on{background:var(--gp-cyan)}
+
+/* Leaderboard */
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;padding:3px;background:rgba(0,4,28,.6)}
+.seg button{flex:1;border:0;background:transparent;padding:7px;border-radius:4px;font-family:var(--font-display);font-weight:600;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--gp-mid);color:var(--fg)}
+.lb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.lb li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--line)}
+.lb li:last-child{border-bottom:0}
+.lb .rk{font-family:var(--font-display);font-weight:800;font-size:18px;text-align:center;color:var(--muted)}
+.lb li.top .rk{color:var(--gp-cyan)}
+.lb .who{display:flex;align-items:center;gap:6px;min-width:0}
+.lb .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-display);font-weight:500;font-size:14px}
+.lb .who svg{width:18px;height:18px;flex:none}
+.lb li.me{background:var(--accent-soft);border-radius:4px}
+.lb .val{text-align:right;font-variant-numeric:tabular-nums}
+.lb .val b{font-size:16px}
+.lb .val small{display:block;font-size:13px;color:var(--muted)}
+.bar{height:3px;background:rgba(255,255,255,.08);margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gp-cyan)}
+
+/* Fee */
+.fee{position:relative;overflow:hidden;border:0;background:radial-gradient(circle at 80% 20%,rgba(100,255,255,.25),rgba(100,255,255,0) 55%),linear-gradient(135deg,var(--gp-mid),var(--gp-navy))}
+.fee .amt{font-family:var(--font-display);font-weight:800;font-size:40px;line-height:1}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.hist li:last-child{border-bottom:0}
+.hist .inv{font-size:14px;color:var(--muted)}
+
+/* Admin */
+.check{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-family:var(--font-display);font-size:14px}
+.check:last-child{border-bottom:0}
+.check input{width:20px;height:20px;accent-color:var(--gp-cyan);flex:none}
+.check .tag{margin-left:auto}
+.field{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--muted);flex:1;min-width:0}
+.field input,.field select{font-family:var(--font-display);font-size:14px;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+
+/* Sheet, push, toast */
+.overlay{position:absolute;inset:0;background:rgba(0,2,12,.7);display:flex;align-items:flex-end;z-index:20}
+.sheet{background:var(--surface);border-top:1px solid var(--line);width:100%;border-radius:14px 14px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;max-height:90%;overflow-y:auto;animation:up .25s ease}
+@keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);align-self:center}
+.method{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:6px;padding:11px 12px;background:transparent;text-align:left;width:100%;font-family:var(--font-display)}
+.method[aria-pressed="true"]{border-color:var(--gp-cyan);background:var(--accent-soft)}
+.method .ic{width:38px;height:26px;border-radius:4px;background:var(--gp-white);color:var(--gp-navy);font-size:10px;font-weight:800;display:grid;place-items:center;flex:none}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--gp-cyan);animation:sp 0.8s linear infinite;align-self:center}
+@keyframes sp{to{transform:rotate(360deg)}}
+.okmark{width:56px;height:56px;border-radius:50%;background:var(--accent-soft);color:var(--gp-cyan);display:grid;place-items:center;align-self:center}
+.push{position:absolute;left:10px;right:10px;top:10px;z-index:30;background:#0d1a2e;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:11px 12px;display:flex;gap:10px;align-items:flex-start;text-align:left;width:auto;animation:drop .35s ease}
+@keyframes drop{from{transform:translateY(-120%)}to{transform:none}}
+.push .logo{width:40px;height:40px}
+.push b{font-size:13px}
+.push .ptxt{display:block;margin-top:2px;font-size:15px;line-height:1.3}
+.toast{position:absolute;left:16px;right:16px;bottom:78px;z-index:25;background:var(--gp-white);color:var(--gp-navy);border-radius:6px;padding:11px 14px;font-family:var(--font-display);font-size:13px;font-weight:600;animation:up .2s ease}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Notes column */
+.notes{display:flex;flex-direction:column;gap:18px;max-width:65ch;min-width:0}
+.notes .hero{display:flex;align-items:center;gap:16px}
+.notes .hero img{width:64px;height:auto;flex:none}
+.notes h1{font-family:var(--font-display);font-weight:800;font-size:32px;line-height:1.1;margin:0;text-wrap:balance}
+.notes h2{font-family:var(--font-display);font-weight:700;font-size:17px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
+.notes p,.notes li{font-size:17px}
+.notes p{margin:0}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.notes li::marker{color:var(--gp-red)}
+.notes .lead{color:var(--muted);font-size:19px}
+.notes section{border-top:1px solid var(--line);padding-top:14px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.flow span{background:var(--gp-mid);padding:3px 12px;font-family:var(--font-display);font-size:12px;font-weight:600;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.legend{display:flex;gap:16px;flex-wrap:wrap}
+.legend div{display:flex;align-items:center;gap:6px}
+.legend svg{width:22px;height:22px}
+.lock{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.04);border:1px dashed var(--line);border-radius:6px;padding:9px 11px;font-size:16px}
+.lock svg{width:16px;height:16px;flex:none;color:var(--muted)}
+.deadline{font-size:15px;color:var(--muted);margin:-4px 0 0}
+.clockbar{display:flex;align-items:center;gap:8px;border:1px dashed rgba(255,255,255,.5);border-radius:6px;padding:8px 10px;font-family:var(--font-display);font-size:12px;font-weight:600}
+.adm{width:13px;height:13px;flex:none;color:var(--info)}
+.inj{width:15px;height:15px;flex:none}
+.linkbtn{border:0;background:none;padding:0;color:var(--gp-cyan);font-weight:600;text-decoration:underline;font-size:inherit}
+.btn-cta{text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.duo{display:grid;grid-template-columns:1.6fr 1fr;gap:8px}
+.duo .btn{padding:13px 8px;white-space:nowrap;letter-spacing:.05em}
+.tmeta span{display:inline}
+.infobtn{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:4px;border-radius:50%;border:1px solid var(--muted);background:transparent;color:var(--muted);font-family:var(--font-display);font-size:11px;font-weight:700;line-height:1;vertical-align:1px;padding:0}
+.infobtn[aria-expanded="true"]{background:var(--gp-cyan);border-color:var(--gp-cyan);color:var(--gp-navy)}
+.deadline{display:flex;gap:6px;align-items:center;margin:0;font-size:15px;color:var(--fg);background:var(--info-soft);border-radius:6px;padding:6px 10px}
+.deadline svg{width:14px;height:14px;flex:none}
+.whobtn{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--line);background:transparent;padding:10px 0 0;text-align:left;font-size:15px;color:var(--muted)}
+.whobtn b{color:var(--fg);font-weight:600}
+.whobtn .go{font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--gp-cyan);white-space:nowrap}
+.stack{display:flex;flex:none}
+.stack .av{margin-left:-7px;box-shadow:0 0 0 2px var(--gp-navy)}
+.stack .av:first-child{margin-left:0}
+.av{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gp-mid);color:var(--fg);font-family:var(--font-display);font-weight:600;font-size:12px;flex:none}
+.av.me{background:var(--gp-cyan);color:var(--gp-navy)}
+.av.sm{width:24px;height:24px;font-size:9px}
+.av.more{background:var(--surface-2);color:var(--muted)}
+.av.lg{width:50px;height:50px;font-size:15px}
+.sheet.tall{max-height:92%}
+.rsec{display:flex;flex-direction:column;gap:8px}
+.rsec.none{opacity:.6}
+.minis{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mini{display:grid;grid-template-columns:24px 34px minmax(0,1fr) auto;gap:10px;align-items:center;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.mini.me{border-color:var(--gp-cyan);background:var(--accent-soft)}
+.mini .n{color:var(--gp-cyan);font-family:var(--font-display);font-weight:700;font-size:14px;text-align:right}
+.mini .who{min-width:0;display:flex;flex-direction:column}
+.mini .who b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .who small{font-size:14px;color:var(--muted)}
+.mini .ics{display:flex;gap:4px;align-items:center}
+.mini .ics svg{width:18px;height:18px}
+.mini.dec .av,.avc.dec .av{background:var(--surface-2);color:var(--muted)}
+.avgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}
+.avc{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.avwrap{position:relative}
+.avc .nb{position:absolute;top:-3px;left:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--gp-black);border:1px solid var(--line);color:var(--gp-cyan);font-family:var(--font-display);font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 3px}
+.avc .ib{position:absolute;right:-6px;bottom:-3px;display:flex}
+.avc .ib svg{width:17px;height:17px}
+.avc .fn{font-family:var(--font-display);font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avc.me .fn{color:var(--gp-cyan);font-weight:600}
+.method .ric{width:38px;height:38px;border-radius:6px;background:var(--surface-2);display:grid;place-items:center;flex:none}
+.method .ric svg{width:22px;height:22px}
+.method b{display:block;font-size:15px}
+.msub{display:block;font-family:var(--font-body);font-size:15px;color:var(--muted);font-weight:400}
+.fa{font-family:var(--font-display);font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--info);border:1px solid var(--info);border-radius:3px;padding:0 3px;line-height:14px;flex:none}
+.cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.cats button{flex:none;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:4px;padding:5px 10px;font-family:var(--font-display);font-size:12px;font-weight:600}
+.cats button[aria-pressed="true"]{border-color:var(--gp-cyan);color:var(--gp-cyan)}
+.h3{font-family:var(--font-display);font-weight:600;font-size:16px;margin:4px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{background:rgba(0,4,28,.72);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column}
+.tile b{font-family:var(--font-display);font-size:24px;font-weight:800;line-height:1.1}
+.tile span{font-family:var(--font-display);font-size:13px;font-weight:600}
+.tile small{font-size:13px;color:var(--muted)}
+.bdgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bdg{position:relative;background:rgba(0,4,28,.72);border:1px solid var(--line);border-radius:8px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;opacity:.55}
+.bdg.on{opacity:1;border-color:rgba(100,255,255,.5)}
+.bdg.locked{opacity:.4;filter:grayscale(1)}
+.bdg b{font-family:var(--font-display);font-size:13px;margin-top:4px}
+.bdg small{font-size:13px;color:var(--muted)}
+.bdg .bd{font-size:13px;line-height:1.2;margin-top:4px}
+.bdg .lk{position:absolute;top:8px;right:8px}
+.bdg .lk svg{width:14px;height:14px}
+.join{border-color:var(--gp-cyan);background:radial-gradient(circle at 90% 10%,rgba(100,255,255,.2),rgba(100,255,255,0) 60%),rgba(0,4,28,.8)}
+.err{margin:0;color:var(--gp-red);font-family:var(--font-display);font-size:13px;font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:18px 8px}
+:root{--mark:url("data:image/png;base64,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")}
+
+/* Live deploy: hide the prototype notes column, show the app alone */
+.notes{display:none!important}
+.page{grid-template-columns:minmax(0,400px)}
+</style>
+
+<div class="page">
+  <div class="phone" id="phone">
+    <header class="appbar">
+      <div class="appbar-top">
+        <img class="logo" id="hdrLogo" alt="GPSE">
+        <div class="brand">GPSE<small id="secName">Kosárlabda szakosztály</small></div>
+        <div class="role" role="group" aria-label="Nézet">
+          <button id="rolePlayer" data-action="role" data-v="player" aria-pressed="true">Játékos</button>
+          <button id="roleAdmin" data-action="role" data-v="admin" aria-pressed="false">Admin</button>
+        </div>
+      </div>
+      <div class="sections" id="sections" role="group" aria-label="Szakosztály"></div>
+    </header>
+    <main class="screen" id="screen"></main>
+    <nav class="tabbar" id="tabbar" aria-label="Fő menü"></nav>
+    <div id="layer"></div>
+  </div>
+
+  <aside class="notes">
+    <div class="hero"><img id="notesLogo" alt="GPSE logó">
+      <div><p class="eyebrow">Kattintható prototípus · mintaadatok</p>
+      <h1>GPSE edzésjelentkező</h1></div>
+    </div>
+    <p class="lead">A Viber-szavazás és a „1, 2, -1” számolgatás helyett: egy gomb az edzésre jelentkezéshez, élő létszám a 10-es minimummal és 15-ös maximummal, és mindenki látja, ki jön.</p>
+
+    <section>
+      <h2>Próbáld ki</h2>
+      <ul>
+        <li><b>Edzések:</b> a csütörtöki edzésen 9 fő van. Nyomd meg a <i>JÖVÖK</i> gombot, és az edzés összejön. A hétfői betelt, ott várólistára kerülsz.</li>
+        <li><b>Nem megyek:</b> ha tudod, hogy nem jössz, jelezd, és válaszd ki, miért: sérült vagy, vagy más elfoglaltságod van. Így rád már nem számolnak.</li>
+        <li><b>Ki jön?</b> A kártya alján lévő sorra koppintva nyílik meg a névsor. Három megjelenítést lehet váltogatni: kártyák, lista, avatarok.</li>
+        <li>A jelentkezési határidő az időpont melletti <b>i</b> ikonra koppintva jelenik meg.</li>
+        <li><b>Admin nézet</b> (fent jobbra): hagyd jóvá a hétfői edzés résztvevőit. Utána nálad a láng lángoló labdára vált, mert meglesz az 5 egymást követő edzés.</li>
+        <li><b>Tagdíj:</b> megjön a havi push értesítés, koppints rá, és két kattintással fizetsz. A számla „kimegy” a számlázz.hu-n keresztül.</li>
+        <li><b>Lezárás:</b> az edzés kezdése előtt 15 perccel már nem lehet jelentkezni és lemondani. <button class="linkbtn" data-action="timeJump">Ugorj csütörtök 19:20-ra</button> és nézd meg.</li>
+        <li><b>Sérülés:</b> a külön „Állapotod” kártyán jelezheted, hogy megsérültél. A neved mellé kötés ikon kerül, lekerülsz a következő edzésekről, és nullázódik a sorozatod. A mintában Kiss Máté sérült. Admin más nevében is jelölhet.</li>
+        <li><b>Starting Five és Fast Break:</b> a dec. 10-i edzésre még csak 4-en jelentkeztek. Ha a <i>JÖVÖK</i> gombot nyomod, tiéd az ötödik Starting Five hely. A <i>Ki jön?</i> listán minden jelvény látszik a nevek mellett.</li>
+        <li><b>Profil:</b> szezonstatisztika és jelvények. <button class="linkbtn" data-action="toggleMeFA">Nézd meg Free Agentként</button>: a tagsághoz kötött jelvények zárolva lesznek, és megjelenik a „Join the Roster” ajánlat.</li>
+        <li><b>Ranglista:</b> féléves és éves bontás, négy kategóriában: részvétel, sorozat, Starting Five, Fast Break.</li>
+        <li><b>Chat:</b> a Tagdíj helyén. Írj üzenetet a csapatnak. Ha valaki sérültnek jelenti magát vagy újra edzésképes, arról automatikus sor kerül a chatbe. A tagdíj push értesítésből továbbra is megnyílik.</li>
+        <li><b>Meghívás:</b> a Profil fül alján, a jelvények alatt, e-mail címmel hívhatsz meg új játékost. A meghívottak listáján a „Nézete” gomb mutatja, hogyan telepíti az appot és adja meg a teljes nevét. Utána Free Agentként a szakosztályba kerül.</li>
+        <li><b>Admin:</b> a játékosstátuszokat (kerettag vagy Free Agent) az admin állítja, a Fast Break keret ebből számolódik.</li>
+        <li>Fent válthatsz <b>szakosztályt</b>: a sim racing és a kerékpár más létszámkerettel működik. A sim racingben nem vagy admin, ott a Játékos/Admin választó nem is látszik.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Jelvények</h2>
+      <div class="legend">
+        <div><span id="lgS5"></span>Starting Five: az első 5 igen (csak kerettag)</div>
+        <div><span id="lgFb"></span>Fast Break: gyors válasz, igen vagy nem (csak kerettag)</div>
+        <div><span id="lgFlame"></span>On Fire: 3 egymást követő edzés</div>
+        <div><span id="lgBall"></span>On Fire 5 edzés után</div>
+        <div><span class="fa" style="font-size:11px;line-height:18px;padding:0 5px">FA</span>Free Agent (szabadügynök)</div>
+        <div><span id="lgInj"></span>sérült</div>
+      </div>
+      <p class="muted" style="margin-top:6px;font-size:15px">Csak az admin által jóváhagyott részvétel számít. Egy kihagyott edzés vagy egy sérülés nullázza a sorozatot.</p>
+    </section>
+
+    <section>
+      <h2>Mi szimulált <span class="sim">szimulált</span></h2>
+      <ul>
+        <li>Push értesítés: a prototípusban a telefon tetején megjelenő kártya. Élesben PWA web push vagy natív app kell hozzá (iOS-en a PWA push csak főképernyőre telepítve megy).</li>
+        <li>Fizetés: nincs valódi terhelés. Élesben fizetési szolgáltató (pl. Stripe, SimplePay, Barion) kell, a számlát a számlázz.hu API (Számla Agent) állítja ki és küldi el.</li>
+        <li>Az adatok csak ebben a böngészőben élnek, és újratöltéskor visszaállnak.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Feltételezések</h2>
+      <ul>
+        <li>Edzés kosárlabdán hétfőn és csütörtökön 19:30–21:00, a helyszín helykitöltő.</li>
+        <li>A 15. fő után várólista indul. Ha valaki lemondja, az első várólistás automatikusan bekerül, és értesítést kap.</li>
+        <li>Tagdíj szakosztályonként külön, esedékesség a hónap 10-e.</li>
+        <li>Ranglista: félév = július–december, év = naptári év.</li>
+        <li>Belépés később telefonszámmal vagy Google-fiókkal, a prototípusban fixen „Marcell” vagy.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Döntések</h2>
+      <ul>
+        <li>Jelentkezés és lemondás az edzés kezdése előtt 15 perccel lezárul, hogy a lista valós maradjon. Ha utána változik valami, az admin a jóváhagyáskor rögzíti, ki volt ott ténylegesen.</li>
+        <li>Adminokat szakosztályonként, a játékosok közül jelölünk ki, jellemzően többet. Edző nincs.</li>
+        <li>A sérülést ikon jelzi a név mellett. Sérült játékossal a következő edzésen nem számolunk, és a sérülés megszakítja a sorozatot.</li>
+        <li>Tagdíj a prototípusban havi 8 000 Ft.</li>
+        <li>Megjelenés a GPSE arculati kézikönyv szerint: GPSE színek, Lexend és Barlow Condensed betűk, eredeti logó.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Nyitott kérdések</h2>
+      <ul>
+        <li>A gyógyulást ki jelzi: a játékos maga, vagy csak admin? (Most mindkettő megteheti.)</li>
+        <li>Lesz-e éves vagy féléves tagdíj-befizetési lehetőség?</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Fő folyamat</h2>
+      <div class="flow"><span>Push / megnyitás</span>→<span>Edzések</span>→<span>Jövök</span>→<span>Admin jóváhagy</span>→<span>Láng + ranglista</span></div>
+    </section>
+  </aside>
+</div>
+
+<script>
+(function(){
+const TODAY = '2026-12-01';
+const LOGO = 'data:image/png;base64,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';
+const SECTIONS = {
+  kosar:{key:'kosar', name:'Kosárlabda', full:'Kosárlabda szakosztály', min:10, max:15, fee:8000, days:[1,4], time:'19:30–21:00', admins:['me','kosar0','kosar1'], fa:['kosar15','kosar16','kosar12'], place:'GPSE tornacsarnok', five:'ball', fiveName:'lángoló kosárlabda',
+    names:['Kovács Béla','Szabó Krisztián','Tóth Ádám','Nagy Dániel','Horváth Gergő','Varga Bence','Kiss Máté','Molnár Péter','Németh Zsolt','Farkas Levente','Balogh Tamás','Papp Norbert','Takács Márk','Juhász Ákos','Lakatos Roland','Mészáros Dávid','Oláh Viktor']},
+  sim:{key:'sim', name:'Sim racing', full:'E-sport · sim racing', min:4, max:8, fee:6000, days:[3], time:'20:00–22:00', admins:['sim0','sim1'], fa:['sim8'], place:'GPSE szimulátor terem', five:'wheel', fiveName:'lángoló kormány',
+    names:['Simon Attila','Fekete Bálint','Rácz Olivér','Szűcs Kristóf','Bodnár Csaba','Fazekas Milán','Vincze Patrik','Hegedűs Áron','Kozma Botond']},
+  bike:{key:'bike', name:'Kerékpár', full:'Kerékpár szakosztály', min:3, max:12, fee:4000, days:[6], time:'08:30–12:00', admins:['me','bike0'], fa:['bike11','bike12'], place:'Indulás: klubház', five:'wheel', fiveName:'lángoló kerék',
+    names:['Pintér Gábor','Sipos Anna','Győri László','Orsós Kitti','Balázs Imre','Fodor Zoltán','Antal Réka','Major Barnabás','Bíró Eszter','Kocsis Ferenc','Sárközi Noémi','Lengyel Tibor','Vass Henrik']}
+};
+const ME = 'me';
+const MONTHS = ['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
+const DOW = ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'];
+const DOWS = ['V','H','K','Sze','Cs','P','Szo'];
+
+function rngFrom(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dt = s => new Date(s+'T12:00:00');
+const ft = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' Ft';
+function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function build(cfg, seed){
+  const r = rngFrom(seed);
+  const members = [{id:ME,name:'Marcell',p:.8}].concat(cfg.names.map((n,i)=>({id:cfg.key+i,name:n,p:.35+r()*.6})));
+  const dates=[];
+  for(let d=dt('2026-01-05'); iso(d)<='2026-12-20'; d.setDate(d.getDate()+1)){
+    const s=iso(d); if(s>'2026-07-12'&&s<'2026-08-17') continue;
+    if(cfg.days.includes(d.getDay())) dates.push(s);
+  }
+  const past=dates.filter(s=>s<TODAY), future=dates.filter(s=>s>=TODAY).slice(0,3);
+  const trainings=[];
+  past.forEach((s,idx)=>{
+    const fromEnd = past.length-1-idx;
+    let att = members.filter(m=>m.id!==ME && r()<m.p).map(m=>m.id);
+    att = shuffle(att,r);
+    const meIn = cfg.key==='kosar' ? (fromEnd<=4 ? true : fromEnd===5 ? false : r()<.75) : r()<.6;
+    if(meIn) att.splice(Math.floor(r()*Math.min(att.length,9)),0,ME);
+    if(att.length>cfg.max) att=att.slice(0,cfg.max);
+    const others = members.filter(m=>!att.includes(m.id)&&m.id!==ME).sort((a,b)=>b.p-a.p);
+    while(att.length<cfg.min && others.length) att.push(others.shift().id);
+    const signups=att.slice();
+    if(r()<.35 && others.length) signups.push(others[Math.floor(r()*others.length)].id);
+    if(fromEnd===0) trainings.push({id:cfg.key+'t'+s,date:s,status:'pending',signups,waitlist:[],attended:null});
+    else trainings.push({id:cfg.key+'t'+s,date:s,status:'approved',signups,waitlist:[],attended:att});
+  });
+  const counts=[cfg.min-1, cfg.max, Math.ceil(cfg.min*.4)];
+  future.forEach((s,i)=>{
+    const pool = shuffle(members.filter(m=>m.id!==ME),r).sort((a,b)=>b.p-a.p+ (r()-.5)*.5);
+    const n = Math.min(counts[i], pool.length);
+    const signups = pool.slice(0,n).map(m=>m.id);
+    const waitlist = i===1 && pool.length>n ? [pool[n].id] : [];
+    const rest = pool.slice(n+waitlist.length); const declined = rest.slice(0, i===2?1:2).map(m=>({id:m.id,why:'busy'}));
+    trainings.push({id:cfg.key+'t'+s,date:s,status:'upcoming',signups,waitlist,declined,attended:null});
+  });
+  const pay={}; let inv=Math.floor(r()*80)+40;
+  members.forEach(m=>{pay[m.id]={};for(let mo=1;mo<=12;mo++){
+    const key='2026-'+String(mo).padStart(2,'0');
+    const paid = m.id===ME ? mo<12 : mo<12 ? r()<.93 : r()<.3;
+    pay[m.id][key]= paid ? {paid:true, invoice:'GPSE-2026-'+String(inv++).padStart(4,'0'), date:'2026-'+String(mo).padStart(2,'0')+'-0'+(2+Math.floor(r()*7))} : {paid:false};
+  }});
+  members.forEach(m=>{m.inj=null;m.injHist=[]});
+  const hurt = {kosar:6, sim:3, bike:null}[cfg.key];
+  if(hurt!=null){const m=members[hurt+1]; m.inj='2026-11-28'; m.injHist.push('2026-11-28');
+    trainings.forEach(t=>{ if(t.status==='upcoming'){t.signups=t.signups.filter(x=>x!==m.id);t.waitlist=t.waitlist.filter(x=>x!==m.id);t.declined=t.declined.filter(x=>x.id!==m.id);t.declined.unshift({id:m.id,why:'inj'})} if(t.date>='2026-11-28'&&t.status!=='upcoming'){t.signups=t.signups.filter(x=>x!==m.id); if(t.attended) t.attended=t.attended.filter(x=>x!==m.id)} });
+    trainings.filter(t=>t.status==='upcoming').forEach((t,i)=>{ if(i===1 && t.waitlist.length && t.signups.length<cfg.max) t.signups.push(t.waitlist.shift()); });
+  }
+  members.forEach(m=>m.status=cfg.fa.includes(m.id)?'fa':'roster');
+  trainings.filter(t=>t.status==='upcoming').forEach(t=>{const resp=t.signups.concat(t.waitlist);(t.declined||[]).forEach((x,i)=>resp.splice(Math.min(resp.length,1+i*3),0,x.id));t.resp=resp});
+  const invites = cfg.key==='kosar' ? [{email:'bence.szalai@example.com',status:'pending',from:'me',date:'2026-12-19'}] : [];
+  return {cfg:Object.assign({},cfg,{admins:cfg.admins.slice()}), members, trainings, pay, invites, invoiceSeq:inv+300};
+}
+
+let S;
+function reset(){
+  S={section:'kosar', role:'player', now:null, info:null, rosterView:'cards', tab:'trainings', lbPeriod:'half', confirm:null, adminSel:{}, pushShown:false,
+     data:{kosar:build(SECTIONS.kosar,11), sim:build(SECTIONS.sim,23), bike:build(SECTIONS.bike,37)}};
+}
+reset();
+const D = ()=>S.data[S.section];
+const nameOf = id => (D().members.find(m=>m.id===id)||{}).name || '?';
+const LOCK_MIN = 15;
+const isAdmin = (id,d) => (d||D()).cfg.admins.includes(id||ME);
+const nowDate = () => new Date(S.now || '2026-12-01T20:05:00');
+const startOf = t => new Date(t.date+'T'+D().cfg.time.slice(0,5)+':00');
+const lockOf = t => new Date(startOf(t).getTime()-LOCK_MIN*60000);
+const isLocked = t => nowDate() >= lockOf(t);
+const hm = d => String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+
+function streakOf(id, d){
+  d=d||D();
+  const ap = d.trainings.filter(t=>t.status==='approved').sort((a,b)=>b.date<a.date?-1:1);
+  const m=d.members.find(x=>x.id===id); const lastInj = m&&m.injHist.length ? m.injHist[m.injHist.length-1] : null;
+  let n=0; for(const t of ap){ if(lastInj && t.date<=lastInj) break; if(t.attended.includes(id)) n++; else break; } return n;
+}
+
+/* Icons */
+const BI={
+  s5:{c:'#64ffff',l:'Starting Five',d:'<path d="M12 2.8l7.6 2.9v5.6c0 4.7-3.3 8.1-7.6 9.9-4.3-1.8-7.6-5.2-7.6-9.9V5.7z"/><text x="12" y="15.6" text-anchor="middle" font-size="9.5" font-weight="700" font-family="Lexend,sans-serif" fill="#64ffff" stroke="none">5</text>'},
+  fb:{c:'#64ffff',l:'Fast Break',d:'<path d="M13 2.5 4.5 13.5h6.5l-1 8 8.5-11h-6.5z"/>'},
+  fire:{c:'#ff1e23',l:'On Fire: 3 egymást követő edzés',d:'<path d="M12 21.5c3.9 0 6.6-2.6 6.6-6.4 0-3.7-2.4-5.6-3.8-8.3-.6 1.8-1.6 3-2.8 3.6.4-3.1-1-6-3.3-8.1.2 4-5.3 6.4-5.3 12.8 0 3.8 2.7 6.4 8.6 6.4z"/>'},
+  ball:{c:'#ff1e23',l:'On Fire 5: 5 egymást követő edzés',d:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M6 5.6c2.8 3.4 2.8 9.4 0 12.8M18 5.6c-2.8 3.4-2.8 9.4 0 12.8"/>'},
+  wheel:{c:'#ff1e23',l:'On Fire 5: 5 egymást követő edzés',d:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.6"/><path d="M12 10.4V3.2M13.4 12.8l6.2 3.6M10.6 12.8l-6.2 3.6"/>'},
+  ok:{c:'#64ffff',l:'újra bevethető',d:'<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16.2 9.5"/>'},
+  inj:{c:'#ff1e23',l:'sérült',d:'<rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5" />'}
+};
+function bi(k,sz,muted){const b=BI[k];return `<svg class="inj" viewBox="0 0 24 24" ${sz?`style="width:${sz}px;height:${sz}px"`:''} fill="none" stroke="${muted?'var(--muted)':b.c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${b.l}">${b.d}</svg>`}
+function flameSVG(sz){return bi('fire',sz||16)}
+function fiveSVG(kind,sz){return bi(kind==='ball'?'ball':'wheel',sz||16)}
+const memberOf = id => D().members.find(m=>m.id===id);
+const isInj = id => !!(memberOf(id)||{}).inj;
+function badge(id,sz){const s=streakOf(id); return (isInj(id)?IC.inj:'')+(s>=5?fiveSVG(D().cfg.five,sz):s>=3?flameSVG(sz):'')}
+const IC = {
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9l-5 4z"/></svg>',
+  send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 20 4l-4 16-4-7z"/><path d="m12 13 8-9"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v4M8 21h8M9.5 18h5"/></svg>',
+  card:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8-7.5 9.5-4.3-1.5-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.4"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>',
+  adm:'<svg class="adm" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="admin"><path d="M12 2.5l8 3.2v5.9c0 4.9-3.4 8.5-8 10-4.6-1.5-8-5.1-8-10V5.7z"/></svg>',
+  s5:'',
+  fb:'',
+  mail:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/></svg>',
+  inj:'',
+  busy:'<svg class="inj" viewBox="0 0 24 24" fill="none" stroke="#a3bccb" stroke-width="1.9" stroke-linecap="round" role="img" aria-label="más elfoglaltság"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 13l5 5M14.5 13l-5 5"/></svg>',
+  check:'<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+
+/* Rendering */
+const $ = id => document.getElementById(id);
+function dateBits(s){const d=dt(s);return {day:d.getDate(), mon:MONTHS[d.getMonth()].slice(0,3), dow:DOW[d.getDay()], long:MONTHS[d.getMonth()]+' '+d.getDate()+'., '+DOW[d.getDay()]}}
+
+function renderChrome(){
+  const cfg=D().cfg;
+  $('secName').textContent=cfg.full;
+  $('sections').innerHTML=Object.values(SECTIONS).map(s=>`<button data-action="section" data-v="${s.key}" aria-pressed="${s.key===S.section}">${s.name}</button>`).join('');
+  if(!isAdmin()) S.role='player';
+  document.querySelector('.role').hidden=!isAdmin();
+  $('rolePlayer').setAttribute('aria-pressed',S.role==='player'); $('roleAdmin').setAttribute('aria-pressed',S.role==='admin');
+  const myDue = !D().pay[ME]['2026-12'].paid;
+  const pending = D().trainings.some(t=>t.status==='pending');
+  const tabs=[['trainings','Edzések',IC.cal,false],['chat','Chat',IC.chat,false],['board','Ranglista',IC.trophy,false],['profile','Profil',IC.user,false]];
+  if(S.role==='admin') tabs.push(['admin','Admin',IC.shield,pending]);
+  if(S.role!=='admin' && S.tab==='admin') S.tab='trainings';
+  $('tabbar').innerHTML=tabs.map(([k,l,ic,dot])=>`<button data-action="tab" data-v="${k}" ${S.tab===k?'aria-current="page"':''}>${ic}${l}${dot?'<span class="dot" aria-label="teendő"></span>':''}</button>`).join('');
+}
+
+function initials(n){const p=n.split(' ');return (p.length>1?p[0][0]+p[1][0]:n.slice(0,1)).toUpperCase()}
+function firstName(n){const p=n.split(' ');return p.length>1?p[1]:p[0]}
+function avatar(id,cls){return `<span class="av ${cls||''} ${id===ME?'me':''}" aria-hidden="true">${initials(nameOf(id))}</span>`}
+const declOf = (t,id) => (t.declined||[]).find(x=>x.id===id);
+const WHY = {inj:'sérült', busy:'elfoglalt'};
+
+function trainingCard(t){
+  const cfg=D().cfg, b=dateBits(t.date), n=t.signups.length, dec=(t.declined||[]);
+  const pct=Math.min(100,n/cfg.max*100), minPct=cfg.min/cfg.max*100;
+  const st = n>=cfg.max ? 'full' : n>=cfg.min ? 'ok' : '';
+  const locked=isLocked(t), lk=lockOf(t);
+  const chip = locked ? `<span class="chip chip-info">Lezárva</span>` : n>=cfg.max ? `<span class="chip chip-info">Betelt</span>`
+    : n>=cfg.min ? `<span class="chip chip-good">Összejön</span>` : `<span class="chip chip-warn">Még ${cfg.min-n} fő kell</span>`;
+  const meIn=t.signups.includes(ME), meWait=t.waitlist.includes(ME), meDec=declOf(t,ME);
+  let action;
+  if(locked){
+    const mine = meIn?`Jössz, ${t.signups.indexOf(ME)+1}. fő vagy. `:meWait?'Várólistán maradtál. ':'';
+    action=`<div class="lock">${IC.lock}<span>${mine}A jelentkezés ${hm(lk)}-kor lezárult. Ha mégsem tudsz jönni, szólj egy adminnak.</span></div>`;
+  } else if(isInj(ME)){
+    action=`<div class="lock">${IC.inj}<span>Sérültként vagy jelölve, most nem számolunk veled. Ha rendben vagy, az „Állapotod” kártyán jelezheted.</span></div>`;
+  } else if(meIn){
+    action=`<div class="row"><span class="chip chip-accent">Jössz · ${t.signups.indexOf(ME)+1}. fő</span>${tbadge(t,ME)}<span class="spacer"></span><button class="btn btn-sm btn-danger btn-cta" data-action="askDecline" data-id="${t.id}">Nem megyek</button></div>`;
+  } else if(meWait){
+    action=`<div class="row"><span class="chip chip-info">Várólistán · ${t.waitlist.indexOf(ME)+1}. hely</span><span class="spacer"></span><button class="btn btn-sm btn-danger btn-cta" data-action="askDecline" data-id="${t.id}">Nem megyek</button></div>`;
+  } else if(meDec){
+    action=`<div class="row"><span class="chip chip-warn">Nem jössz · ${WHY[meDec.why]}</span>${tbadge(t,ME)}<span class="spacer"></span><button class="btn btn-sm btn-ghost btn-cta" data-action="join" data-id="${t.id}">Mégis jövök</button></div>`;
+  } else {
+    action=`<div class="duo"><button class="btn btn-primary btn-cta" data-action="join" data-id="${t.id}">${n>=cfg.max?'Várólistára':'Jövök'}</button><button class="btn btn-ghost btn-cta" data-action="askDecline" data-id="${t.id}">Nem megyek</button></div>`;
+  }
+  const stack = t.signups.slice(0,5).map(id=>avatar(id,'sm')).join('') + (n>5?`<span class="av sm more">+${n-5}</span>`:'');
+  const summary = `<span class="num">${t.waitlist.length?`<b>${t.waitlist.length}</b> várólistán · `:''}<b>${dec.length}</b> nem jön</span>`;
+  const info = S.info===t.id && !locked ? `<p class="deadline">${IC.lock}Jelentkezni és lemondani ${DOW[dt(t.date).getDay()]} ${hm(lk)}-ig lehet, ${LOCK_MIN} perccel a kezdés előtt.</p>` : '';
+  return `<article class="card tcard">
+    <div class="tdate"><div class="cal"><b class="num">${b.day}</b><span>${b.mon}</span></div>
+      <div class="tmeta"><strong>${b.dow[0].toUpperCase()+b.dow.slice(1)}</strong><span>${cfg.time} · ${cfg.place}${locked?'':` <button class="infobtn" data-action="info" data-id="${t.id}" aria-expanded="${S.info===t.id}" aria-label="Jelentkezési határidő">i</button>`}</span></div><span class="spacer"></span>${chip}</div>
+    ${info}
+    <div class="row" style="align-items:flex-end;gap:12px"><div class="count num">${n}<small> / ${cfg.max}</small></div>
+      <div style="flex:1;min-width:0"><div class="meter ${st}" role="img" aria-label="${n} jelentkező, minimum ${cfg.min}, maximum ${cfg.max}"><i style="width:${pct}%"></i><span class="min" style="left:calc(${minPct}% - 1px)"></span></div>
+      <div class="meter-legend num"><span style="left:${minPct}%;transform:translateX(-50%)">min. ${cfg.min}</span></div></div></div>
+    ${action}
+    <button class="whobtn" data-action="roster" data-id="${t.id}"><span class="stack">${stack||'<span class="muted">Még senki</span>'}</span>${summary}<span class="spacer"></span><span class="go">Ki jön? ›</span></button>
+  </article>`;
+}
+
+function personRow(id,i,kind,t){
+  const v=S.rosterView, d=declOf(t,id);
+  const sub = kind==='dec' ? (d.why==='inj'?'sérült':'más elfoglaltság') : kind==='none' ? 'még nem jelzett' : [id===ME?'te':'', isAdmin(id)?'admin':'', streakOf(id)>=3?streakOf(id)+' edzéses sorozat':''].filter(Boolean).join(' · ');
+  const icons = faTag(id) + tbadge(t,id) + (isAdmin(id)?IC.adm:'') + badge(id,16) + (kind==='dec'&&d.why==='busy'?IC.busy:'');
+  const num = kind==='in'||kind==='wait' ? `${i+1}.` : '';
+  if(v==='cards') return `<li class="mini ${kind} ${id===ME?'me':''}"><span class="n num">${num}</span>${avatar(id)}<span class="who"><b>${nameOf(id)}</b>${sub?`<small>${sub}</small>`:''}</span><span class="ics">${icons}</span></li>`;
+  if(v==='avatars') return `<li class="avc ${kind} ${id===ME?'me':''}"><span class="avwrap">${avatar(id,'lg')}${num?`<span class="nb num">${i+1}</span>`:''}<span class="ib">${icons}</span></span><span class="fn">${firstName(nameOf(id))}</span></li>`;
+  return `<li class="${id===ME?'me':''} ${kind}"><span class="n">${num}</span><span class="nm">${nameOf(id)}</span>${icons}</li>`;
+}
+function rosterSheet(tid){
+  const t=find(tid), d=D(), cfg=d.cfg, v=S.rosterView;
+  const dec=t.declined||[];
+  const none=d.members.filter(m=>!t.signups.includes(m.id)&&!t.waitlist.includes(m.id)&&!declOf(t,m.id)).map(m=>m.id);
+  const ulc = v==='cards'?'minis':v==='avatars'?'avgrid':'roster';
+  const sec=(title,ids,kind)=> ids.length?`<section class="rsec ${kind}"><p class="eyebrow">${title}</p><ul class="${ulc}">${ids.map((id,i)=>personRow(id,i,kind,t)).join('')}</ul></section>`:'';
+  const views=[['cards','Kártyák'],['list','Lista'],['avatars','Avatarok']];
+  $('layer').innerHTML=`<div class="overlay" data-action="closeOverlay"><div class="sheet tall" role="dialog" aria-modal="true" aria-label="Ki jön?">
+    <div class="grab"></div>
+    <div class="row"><div><p class="eyebrow">${dateBits(t.date).long} · ${cfg.time.slice(0,5)}</p><h3 class="h2">Ki jön?</h3></div><span class="spacer"></span><span class="count num" style="font-size:26px">${t.signups.length}<small> / ${cfg.max}</small></span></div>
+    <div class="seg" role="group" aria-label="Megjelenítés">${views.map(([k,l])=>`<button data-action="rview" data-v="${k}" data-id="${t.id}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>
+    ${t.signups.length?sec(`Jön · ${t.signups.length} fő`,t.signups,'in'):'<p class="muted" style="margin:0">Még senki nem jelentkezett. Légy te az első!</p>'}
+    ${sec(`Várólista · ${t.waitlist.length}`,t.waitlist,'wait')}
+    ${sec(`Nem jön · ${dec.length}`,dec.map(x=>x.id),'dec')}
+    ${sec(`Még nem jelzett · ${none.length}`,none,'none')}
+    <button class="btn btn-ghost btn-block" data-action="closeSheet">Bezárás</button>
+  </div></div>`;
+}
+function declineSheet(tid){
+  const t=find(tid);
+  $('layer').innerHTML=`<div class="overlay" data-action="closeOverlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="Nem megyek">
+    <div class="grab"></div>
+    <div><p class="eyebrow">${dateBits(t.date).long}</p><h3 class="h2">Nem jössz? Miért?</h3></div>
+    <p class="muted" style="margin:0">Így a többiek látják, hogy rád már ne számítsanak.</p>
+    <button class="method" data-action="decline" data-v="busy" data-id="${t.id}"><span class="ric">${IC.busy}</span><span><b>Más elfoglaltságom van</b><small class="msub">Csak erre az edzésre szól.</small></span></button>
+    <button class="method" data-action="decline" data-v="inj" data-id="${t.id}"><span class="ric">${IC.inj}</span><span><b>Sérült vagyok</b><small class="msub">A következő edzéseken sem számolunk veled, és nullázódik a sorozatod.</small></span></button>
+    <button class="btn btn-ghost btn-block" data-action="closeSheet">Mégse</button>
+  </div></div>`;
+}
+
+function viewTrainings(){
+  const d=D(), cfg=d.cfg, s=streakOf(ME);
+  const goal = s>=5 ? `Megvan a ${cfg.fiveName}! Tartsd meg.` : s>=3 ? `Még ${5-s} edzés a ${cfg.fiveName}ig.` : `Még ${3-s} edzés a lángig.`;
+  const steps=[1,2,3,4,5].map(i=>`<span class="${i<=s?'on':''}"></span>`).join('');
+  const up = d.trainings.filter(t=>t.status==='upcoming');
+  const pend = d.trainings.find(t=>t.status==='pending');
+  return `<div class="card streak">
+      <div class="row"><div><p class="eyebrow" style="color:inherit;opacity:.7">Sorozatod</p><div class="big num">${s} edzés</div></div><span class="spacer"></span>${s>=5?fiveSVG(cfg.five,52):s>=3?flameSVG(48):''}</div>
+      <div class="steps" aria-hidden="true">${steps}</div>
+      <div style="font-size:16px;opacity:.9">${isInj(ME)?'Sérültként vagy jelölve, a sorozatod nullázódott. Jobbulást!':goal}</div>
+    </div>
+    <div class="card injcard"><div class="row">${IC.inj.replace('class="inj"','class="inj" style="width:22px;height:22px"')}<div><strong>Állapotod</strong><div class="muted" style="font-size:15px">${isInj(ME)?`Sérült, ${dateBits(memberOf(ME).inj).mon}. ${dateBits(memberOf(ME).inj).day}. óta`:'Edzésképes vagy'}</div></div><span class="spacer"></span>
+      ${isInj(ME)?`<button class="btn btn-ghost btn-sm" data-action="recover" data-id="${ME}" style="white-space:nowrap">Edzésképes vagyok</button>`
+        : S.confirm==='inj' ? '' : `<button class="btn btn-ghost btn-sm" data-action="askInj" style="white-space:nowrap">Sérült vagyok</button>`}</div>
+      ${!isInj(ME)&&S.confirm==='inj'?`<div class="confirm"><span>A sorozatod nullázódik, és lekerülsz a következő edzésekről.</span><span class="spacer"></span><button class="btn btn-sm btn-ghost" data-action="cancelNo">Mégse</button><button class="btn btn-sm btn-primary" data-action="injure" data-id="${ME}">Jelzem</button></div>`:''}
+    </div>
+    ${S.now?`<div class="clockbar">${IC.lock.replace('<svg','<svg width="16" height="16"')}<span>Szimulált idő: ${dateBits(S.now.slice(0,10)).long} ${hm(nowDate())}</span><span class="spacer"></span><button class="linkbtn" style="color:inherit" data-action="timeReset">Vissza</button></div>`:''}
+    <div class="row"><h2 class="h2">Következő edzések</h2></div>
+    ${up.map(trainingCard).join('')}
+    ${pend?`<p class="muted" style="font-size:15px;margin:0">Legutóbbi edzés (${dateBits(pend.date).long}): a részvételt még nem hagyta jóvá admin, ezért a sorozatba még nem számít bele.</p>`:''}`;
+}
+
+const STATUS={roster:['Roster Player','Kerettag'],fa:['Free Agent','Szabadügynök']};
+const isRoster=(id,d)=>((d||D()).members.find(m=>m.id===id)||{}).status==='roster';
+const fbLimit=d=>Math.max(0,Math.ceil(((d||D()).members.filter(m=>m.status==='roster').length-5)/2));
+function badgesOf(t,d){d=d||D();
+  const yes=t.signups.concat(t.waitlist||[]).filter(id=>isRoster(id,d));
+  const s5=yes.slice(0,5);
+  const answered=id=>t.signups.includes(id)||(t.waitlist||[]).includes(id)||(t.declined||[]).some(x=>x.id===id);
+  const fb=(t.resp||t.signups).filter(id=>isRoster(id,d)&&!s5.includes(id)&&answered(id)).slice(0,fbLimit(d));
+  return {s5,fb};
+}
+function tbadge(t,id){const b=badgesOf(t);return b.s5.includes(id)?IC.s5:b.fb.includes(id)?IC.fb:''}
+const faTag=id=>isRoster(id)?'':'<span class="fa" title="Free Agent">FA</span>';
+function statsOf(id,d){d=d||D(); const from=S.lbPeriod==='half'?'2026-07-01':'2026-01-01';
+  const held=d.trainings.filter(t=>t.status==='approved'&&t.date>=from).sort((a,b)=>a.date<b.date?-1:1);
+  let att=0,cur=0,longest=0,s5=0,fb=0;
+  held.forEach(t=>{ if(t.attended.includes(id)){att++;cur++;longest=Math.max(longest,cur)} else cur=0; const b=badgesOf(t,d); if(b.s5.includes(id))s5++; if(b.fb.includes(id))fb++; });
+  return {held:held.length,att,rate:held.length?Math.round(att/held.length*100):0,cur:streakOf(id,d),longest:Math.max(longest,streakOf(id,d)),s5,fb};
+}
+const periodSeg=()=>`<div class="seg" role="group" aria-label="Időszak"><button data-action="lb" data-v="half" aria-pressed="${S.lbPeriod==='half'}">2026 II. félév</button><button data-action="lb" data-v="year" aria-pressed="${S.lbPeriod==='year'}">2026 teljes év</button></div>`;
+const big=(svg,px)=>svg.replace('class="inj"',`class="inj" style="width:${px}px;height:${px}px"`);
+
+function viewBoard(){
+  const d=D(), cat=S.lbCat||'att';
+  const cats=[['att','Részvétel'],['streak','Sorozat'],['s5','Starting Five'],['fb','Fast Break']];
+  const memberOnly = cat==='s5'||cat==='fb';
+  const rows=d.members.filter(m=>!memberOnly||m.status==='roster').map(m=>{const s=statsOf(m.id);return {m,s,c:cat==='att'?s.att:cat==='streak'?s.longest:cat==='s5'?s.s5:s.fb}}).sort((a,b)=>b.c-a.c||a.m.name.localeCompare(b.m.name,'hu'));
+  let rank=0,prev=-1; const max=rows[0]?rows[0].c:1;
+  const sub=r=>cat==='att'?`${r.s.rate}%`:cat==='streak'?`most ${r.s.cur}`:'jelvény';
+  const li=rows.map((r,i)=>{ if(r.c!==prev){rank=i+1;prev=r.c}
+    return `<li class="${rank<=3?'top':''} ${r.m.id===ME?'me':''}"><span class="rk num">${rank}</span>
+      <div style="min-width:0"><div class="who"><span>${r.m.name}${r.m.id===ME?' (te)':''}</span>${faTag(r.m.id)}${badge(r.m.id,18)}</div><div class="bar"><i style="width:${max?r.c/max*100:0}%"></i></div></div>
+      <div class="val"><b>${r.c}</b><small>${sub(r)}</small></div></li>`}).join('');
+  const title={att:'Attendance Leader · legtöbb részvétel',streak:'Streak Leader · leghosszabb sorozat',s5:'Starting Five Leader · elsőként jelentkezők',fb:'Fast Break Leader · leggyorsabban válaszolók'}[cat];
+  return `<h2 class="h2">Ranglista</h2>${periodSeg()}
+    <div class="cats" role="group" aria-label="Kategória">${cats.map(([k,l])=>`<button data-action="lbcat" data-v="${k}" aria-pressed="${cat===k}">${l}</button>`).join('')}</div>
+    <p class="muted num" style="margin:0;font-size:15px">${title}. ${memberOnly?'Csak kerettagok (Roster Player) szerepelnek. ':''}${statsOf(ME).held} jóváhagyott edzés alapján.</p>
+    <div class="card" style="padding:6px 10px"><ul class="lb">${li}</ul></div>`;
+}
+
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+function inviteCard(){
+  const inv=D().invites;
+  return `<h3 class="h3">Meghívás – Scouting</h3><div class="card">
+    <p class="muted" style="margin:0;font-size:15px">E-mail címmel hívhatsz meg új játékost. A meghívóban lévő linkről telepíti az appot, és a ${D().cfg.name.toLowerCase()} szakosztályba kerül Free Agentként.</p>
+    <button class="btn btn-primary btn-block btn-cta" data-action="invite">${IC.mail} Meghívok valakit</button>
+    ${inv.length?`<ul class="roster" style="grid-template-columns:1fr">${inv.map((x,i)=>`<li><span class="nm">${x.status==='joined'?x.name:x.email}</span><span class="spacer"></span>${x.status==='joined'?'<span class="chip chip-good">Csatlakozott</span>':`<span class="chip chip-info">Függőben</span><button class="linkbtn" style="font-size:14px" data-action="openInvite" data-id="${i}" style="white-space:nowrap;font-size:14px">Nézete</button>`}</li>`).join('')}</ul>`:''}</div>`;
+}
+function inviteSheet(err,val){
+  $('layer').innerHTML=`<div class="overlay" data-action="closeOverlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="Meghívás">
+    <div class="grab"></div><div><p class="eyebrow">${D().cfg.full}</p><h3 class="h2">Új játékos meghívása</h3></div>
+    <p class="muted" style="margin:0">A meghívott e-mailben kap egy linket. Azzal telepíti az appot, és Free Agentként kerül a szakosztályba.</p>
+    <label class="field">E-mail cím<input type="email" id="invEmail" autocomplete="off" placeholder="nev@example.com" value="${val||''}"></label>
+    ${err?`<p class="err">${err}</p>`:''}
+    <button class="btn btn-primary btn-block btn-cta" data-action="sendInvite">Meghívó küldése</button>
+    <button class="btn btn-ghost btn-block" data-action="closeSheet">Mégse</button></div></div>`;
+  setTimeout(()=>{const e=$('invEmail');e&&e.focus()},50);
+}
+function onboardSheet(i,step,err,val){
+  const x=D().invites[i], cfg=D().cfg, inviter=nameOf(x.from);
+  const inner = step==='name' ? `<div class="grab"></div><div><p class="eyebrow">2 / 2 · Regisztráció</p><h3 class="h2">Hogy hívnak?</h3></div>
+      <p class="muted" style="margin:0">A teljes neved jelenik meg a névsorban, így a csapat tudja, ki vagy.</p>
+      <label class="field">Teljes név<input type="text" id="invName" autocomplete="name" placeholder="Vezetéknév Keresztnév" value="${val||''}"></label>
+      <label class="field">E-mail cím<input type="email" value="${x.email}" disabled></label>
+      ${err?`<p class="err">${err}</p>`:''}
+      <button class="btn btn-primary btn-block btn-cta" data-action="acceptInvite" data-id="${i}">Csatlakozom</button>`
+    : `<div class="grab"></div><div class="row" style="gap:12px"><img src="${LOGO}" alt="GPSE" style="width:48px;height:auto"><div><p class="eyebrow">1 / 2 · Meghívó <span class="sim">szimulált</span></p><h3 class="h2">${inviter} meghívott a ${cfg.full.toLowerCase()}ba</h3></div></div>
+      <p style="margin:0">Telepítsd a GPSE appot a telefonod főképernyőjére, és jelentkezz az edzésekre egy gombnyomással.</p>
+      <div class="lock" style="border-style:solid">${IC.user}<span>Free Agentként csatlakozol: járhatsz edzésre és gyűjtheted az On Fire jelvényt. Kerettagként további jelvények nyílnak meg.</span></div>
+      <button class="btn btn-primary btn-block btn-cta" data-action="onboardNext" data-id="${i}">Telepítés a főképernyőre</button>
+      <p class="muted" style="margin:0;font-size:14px">Élesben ez a böngésző „Hozzáadás a kezdőképernyőhöz” (PWA) lépése.</p>`;
+  $('layer').innerHTML=`<div class="overlay" data-action="closeOverlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="Meghívó">${inner}<button class="btn btn-ghost btn-block" data-action="closeSheet">Bezárás</button></div></div>`;
+}
+function viewProfile(){
+  const d=D(), m=memberOf(ME), st=statsOf(ME), ro=m.status==='roster', fire=st.cur>=3;
+  const tile=(l,v,en)=>`<div class="tile"><b class="num">${v}</b><span>${l}</span><small>${en}</small></div>`;
+  const bdg=(ico,name,hu,desc,on,locked)=>`<div class="bdg ${on?'on':''} ${locked?'locked':''}">${bi(ico,36,locked)}${locked?`<span class="lk">${IC.lock}</span>`:''}<b>${name}</b><small>${hu}</small><span class="bd">${desc}</span></div>`;
+  return `<div class="card prof"><div class="row">${avatar(ME,'lg')}<div style="min-width:0"><strong style="font-size:18px">${m.name}</strong><div class="muted" style="font-size:15px">${d.cfg.full}</div></div><span class="spacer"></span>
+      <span class="chip ${ro?'chip-good':'chip-info'}">${ro?IC.shield.replace('<svg','<svg width="14" height="14"'):''}${STATUS[m.status][0]}</span></div>
+      <div class="muted" style="font-size:15px">${ro?'Kerettag: minden jelvény elérhető számodra.':'Szabadügynök: járhatsz edzésre és gyűjtheted az On Fire jelvényt.'}</div></div>
+    ${periodSeg()}
+    <h3 class="h3">Szezonstatisztika</h3>
+    <div class="tiles">${tile('Edzésrészvétel',st.att,'Training Attendance')}${tile('Részvételi arány',st.rate+'%','Attendance Rate')}${tile('Aktuális sorozat',st.cur,'Current Streak')}${tile('Leghosszabb sorozat',st.longest,'Longest Streak')}${tile('Starting Five',ro?st.s5:'–','Starting Five Count')}${tile('Fast Break',ro?st.fb:'–','Fast Break Count')}</div>
+    <h3 class="h3">Jelvények</h3>
+    <div class="bdgs">
+      ${bdg('s5','Starting Five','Kezdőötös','Az első 5 igen válasz egy edzésre.',ro&&st.s5>0,!ro)}
+      ${bdg('fb','Fast Break','Gyorsindítás','Gyors válasz, igen vagy nem.',ro&&st.fb>0,!ro)}
+      ${bdg(st.cur>=5?(d.cfg.five==='ball'?'ball':'wheel'):'fire','On Fire','Lendületben',fire?`Aktív: ${st.cur} edzés zsinórban.`:`Még ${3-st.cur} edzés az aktiváláshoz.`,fire,false)}
+    </div>
+    ${ro?'':`<div class="card join"><p class="eyebrow" style="color:var(--gp-cyan)">Join the Roster</p><strong style="font-size:18px">From Free Agent to Roster Player</strong>
+      <p style="margin:0">Csatlakozz a GPSE keretéhez, és oldj fel új jelvényeket és kihívásokat!</p>
+      <button class="btn btn-primary btn-cta" data-action="joinRoster">Csatlakozom</button></div>`}
+    ${inviteCard()}`;
+}
+
+
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function chatOf(d){
+  d=d||D(); if(d.chat) return d.chat;
+  const ids=d.members.map(m=>m.id).filter(x=>x!==ME), up=d.trainings.find(t=>t.status==='upcoming');
+  const c=[
+    {who:ids[0],ts:'2026-11-27T20:41',text:'Sziasztok! Valakinél maradt egy fekete kulacs a csütörtöki edzésen?'},
+    {who:ids[2],ts:'2026-11-27T20:58',text:'Nálam van, hétfőn viszem.'}];
+  const hurt=d.members.find(m=>m.inj);
+  if(hurt) c.push({sys:'inj',who:hurt.id,ts:hurt.inj+'T09:12',text:`${hurt.name} sérültnek jelentette magát. A következő edzéseken nem számolunk vele.`});
+  c.push({who:ids[1],ts:'2026-11-30T18:05',text:up?`Hétfőn még kevesen vagyunk, aki tud, nyomjon egy JÖVÖK-öt!`:'Ki jön szombaton?'});
+  c.push({who:ME,ts:'2026-11-30T18:20',text:'Én megyek, hozok labdát is.'});
+  c.push({who:ids[3],ts:'2026-12-01T07:48',text:'Jó edzést mindenkinek! 💪'.replace(' 💪','')});
+  d.chat=c; return c;
+}
+function chatSys(kind,id,text){const now=(S.now||TODAY+'T'+new Date().toTimeString().slice(0,5)); chatOf().push({sys:kind,who:id,ts:now.length>10?now.slice(0,16):now+'T12:00',text});}
+function viewChat(){
+  const c=chatOf(); let last='', html='';
+  c.forEach(m=>{const day=m.ts.slice(0,10); if(day!==last){last=day;html+=`<div class="cday">${dateBits(day).long}</div>`}
+    const hm=m.ts.slice(11,16);
+    if(m.sys){html+=`<div class="csys c-${m.sys}">${bi(m.sys==='inj'?'inj':'ok',16)}<span>${esc(m.text)}</span><time>${hm}</time></div>`;return}
+    const mine=m.who===ME;
+    html+=`<div class="cmsg ${mine?'mine':''}">${mine?'':avatar(m.who)}<div class="cbub">${mine?'':`<b>${esc(nameOf(m.who))}</b>`}<span>${esc(m.text)}</span><time>${hm}</time></div></div>`});
+  return `<div class="chat"><div class="row"><h3 class="h3" style="margin:0">Csapatchat</h3><span class="spacer"></span><span class="muted" style="font-size:14px">${D().cfg.full}</span></div>${html}</div>
+  <form class="composer" data-action="noop" onsubmit="return false"><input id="chatIn" placeholder="Üzenet a csapatnak…" autocomplete="off" aria-label="Üzenet"><button type="button" class="btn btn-primary" data-action="send" aria-label="Küldés">${IC.send}</button></form>`;
+}
+function viewFee(){
+  const d=D(), cfg=d.cfg, cur=d.pay[ME]['2026-12'];
+  const hist = Object.keys(d.pay[ME]).sort().reverse().filter(k=>d.pay[ME][k].paid).slice(0,6).map(k=>{const p=d.pay[ME][k];const mo=MONTHS[+k.slice(5)-1];
+    return `<li><div><div style="font-weight:600">${k.slice(0,4)}. ${mo}</div><div class="inv num">Számla: ${p.invoice}</div></div><span class="spacer"></span><span class="num">${ft(cfg.fee)}</span><span class="chip chip-good">Fizetve</span></li>`}).join('');
+  return `<h2 class="h2">Tagdíj</h2>
+    <div class="card fee">
+      <p class="eyebrow" style="color:#fff;opacity:.7">2026. december · ${cfg.name}</p>
+      <div class="amt num">${ft(cfg.fee)}</div>
+      ${cur.paid ? `<div class="row"><span class="chip chip-good">Fizetve ${dateBits(cur.date).mon}. ${dateBits(cur.date).day}.</span><span style="font-size:15px;opacity:.85">Számla: ${cur.invoice}</span></div>`
+       : `<div style="font-size:15px;opacity:.85">Esedékes: december 10. Mentett kártyával két koppintás.</div><button class="btn btn-primary btn-block" data-action="pay">Fizetés most</button>`}
+    </div>
+    <div class="card">
+      <div class="row"><strong>Havi emlékeztető</strong><span class="sim">szimulált</span></div>
+      <p class="muted" style="margin:0;font-size:15px">Minden hónap 1-jén push értesítés megy. Ha 10-ig nem fizetsz, még egy emlékeztető érkezik.</p>
+      <button class="btn btn-ghost btn-sm" data-action="push" style="align-self:flex-start">Értesítés kipróbálása</button>
+    </div>
+    <div class="card"><strong>Korábbi befizetések</strong><ul class="hist">${hist}</ul>
+      <p class="muted" style="margin:0;font-size:14px">A számlákat a számlázz.hu állítja ki és küldi e-mailben <span class="sim">szimulált</span></p></div>`;
+}
+
+function viewAdmin(){
+  const d=D(), cfg=d.cfg;
+  const pend=d.trainings.filter(t=>t.status==='pending');
+  let html=`<h2 class="h2">Admin</h2>`;
+  const rc=d.members.filter(m=>m.status==='roster').length;
+  html+=`<div class="card"><div class="row"><strong>Játékosstátuszok</strong><span class="spacer"></span><span class="chip chip-info num">${rc} kerettag · ${d.members.length-rc} FA</span></div>
+    <p class="muted" style="margin:0;font-size:15px">Edzésenként 5 Starting Five és ${fbLimit()} Fast Break jelvény osztható ki (${rc} kerettag alapján: (${rc} − 5) / 2, felfelé kerekítve).</p>
+    <details><summary>Státuszok módosítása</summary><ul class="roster" style="grid-template-columns:1fr;margin-top:8px">${d.members.map(m=>`<li><span class="nm">${m.name}${m.id===ME?' (te)':''}</span><span class="spacer"></span><span class="chip ${m.status==='roster'?'chip-good':'chip-info'}">${STATUS[m.status][0]}</span><button class="btn btn-sm btn-ghost" data-action="setStatus" data-id="${m.id}">Vált</button></li>`).join('')}</ul></details></div>`;
+  if(pend.length){
+    pend.forEach(t=>{
+      if(!S.adminSel[t.id]) S.adminSel[t.id]=new Set(t.signups);
+      const sel=S.adminSel[t.id];
+      const others=d.members.filter(m=>!t.signups.includes(m.id));
+      const extra=[...sel].filter(id=>!t.signups.includes(id));
+      html+=`<div class="card"><div class="row"><div><p class="eyebrow">Jóváhagyásra vár</p><strong>${dateBits(t.date).long}</strong></div><span class="spacer"></span><span class="chip chip-warn num">${sel.size} jelen</span></div>
+        <p class="muted" style="margin:0;font-size:15px">Pipáld ki, ki volt ott ténylegesen. Csak a jóváhagyott részvétel számít a lángba és a ranglistába.</p>
+        <div>${t.signups.concat(extra).map(id=>`<label class="check"><input type="checkbox" id="chk-${t.id}-${id}" data-action="att" data-t="${t.id}" data-id="${id}" ${sel.has(id)?'checked':''}><span>${nameOf(id)}${id===ME?' (te)':''}</span><span class="tag">${!t.signups.includes(id)?'<span class="chip chip-info">nem jelentkezett</span>':''}</span></label>`).join('')}</div>
+        <div class="row" style="align-items:flex-end"><label class="field">Jelentkezés nélkül jött<select id="add-${t.id}"><option value="">Válassz…</option>${others.filter(m=>!sel.has(m.id)).map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}</select></label><button class="btn btn-ghost btn-sm" data-action="addAtt" data-t="${t.id}">Hozzáad</button></div>
+        <button class="btn btn-primary btn-block" data-action="approve" data-id="${t.id}">Részvétel jóváhagyása</button></div>`;
+    });
+  } else html+=`<div class="card"><p class="empty" style="margin:0">Minden lezajlott edzés jóváhagyva.</p></div>`;
+  const unpaid=d.members.filter(m=>!d.pay[m.id]['2026-12'].paid);
+  html+=`<div class="card"><div class="row"><strong>Decemberi tagdíj</strong><span class="spacer"></span><span class="chip ${unpaid.length?'chip-warn':'chip-good'} num">${d.members.length-unpaid.length}/${d.members.length} fizetett</span></div>
+    <ul class="roster" style="grid-template-columns:1fr">${d.members.map(m=>{const p=d.pay[m.id]['2026-12'];return `<li><span class="nm">${m.name}</span><span class="spacer"></span>${p.paid?'<span class="chip chip-good">fizetve</span>':'<span class="chip chip-warn">nyitott</span>'}</li>`}).join('')}</ul>
+    ${unpaid.length?`<button class="btn btn-ghost btn-sm" data-action="remind" style="align-self:flex-start">Emlékeztető a ${unpaid.length} nem fizetőnek</button>`:''}</div>
+    <div class="card"><div class="row"><strong>Sérültek</strong><span class="spacer"></span><span class="chip ${d.members.some(m=>m.inj)?'chip-warn':'chip-good'} num">${d.members.filter(m=>m.inj).length} fő</span></div>
+      <p class="muted" style="margin:0;font-size:15px">A sérült játékos lekerül a következő edzésekről, és megszakad a sorozata.</p>
+      ${d.members.filter(m=>m.inj).length?`<ul class="roster" style="grid-template-columns:1fr">${d.members.filter(m=>m.inj).map(m=>`<li>${IC.inj}<span class="nm">${m.name}${m.id===ME?' (te)':''}</span><span class="muted" style="font-size:14px">${dateBits(m.inj).mon}. ${dateBits(m.inj).day}. óta</span><span class="spacer"></span><button class="btn btn-sm btn-ghost" data-action="recover" data-id="${m.id}">Edzésképes</button></li>`).join('')}</ul>`:''}
+      <div class="row" style="align-items:flex-end"><label class="field">Sérültnek jelöl<select id="newInj"><option value="">Válassz játékost…</option>${d.members.filter(m=>!m.inj).map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}</select></label><button class="btn btn-ghost btn-sm" data-action="injureSel">Jelöl</button></div></div>
+    <div class="card"><div class="row"><strong>Adminok · ${cfg.name}</strong><span class="spacer"></span><span class="chip chip-info num">${cfg.admins.length} fő</span></div>
+      <p class="muted" style="margin:0;font-size:15px">Az adminokat szakosztályonként a játékosok közül jelölitek ki. Ők hagyják jóvá a részvételt és kezelik a beállításokat.</p>
+      <ul class="roster" style="grid-template-columns:1fr">${cfg.admins.map(id=>`<li>${IC.adm}<span class="nm">${nameOf(id)}${id===ME?' (te)':''}</span><span class="spacer"></span>${cfg.admins.length>1?`<button class="btn btn-sm btn-ghost" data-action="rmAdmin" data-id="${id}">Elvesz</button>`:'<span class="muted" style="font-size:14px">legalább 1 admin kell</span>'}</li>`).join('')}</ul>
+      <div class="row" style="align-items:flex-end"><label class="field">Új admin<select id="newAdmin"><option value="">Válassz játékost…</option>${d.members.filter(m=>!cfg.admins.includes(m.id)).map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}</select></label><button class="btn btn-ghost btn-sm" data-action="addAdmin">Kinevez</button></div></div>
+    <div class="card"><div class="row"><strong>Szakosztály beállítások</strong></div>
+      <div class="row"><label class="field">Minimum létszám<input type="number" id="cfgMin" min="1" value="${cfg.min}" data-action="cfg"></label><label class="field">Maximum létszám<input type="number" id="cfgMax" min="1" value="${cfg.max}" data-action="cfg"></label><label class="field">Havi tagdíj (Ft)<input type="number" id="cfgFee" step="500" value="${cfg.fee}" data-action="cfg"></label></div>
+      <p class="muted" style="margin:0;font-size:14px">Jelentkezés és lemondás zárása: kezdés előtt ${LOCK_MIN} perccel. Ugyanez az app más szakosztálynak is működik, csak ezeket kell beállítani.</p></div>`;
+  return html;
+}
+
+function render(){
+  renderChrome();
+  const v={trainings:viewTrainings, board:viewBoard, profile:viewProfile, fee:viewFee, chat:viewChat, admin:viewAdmin}[S.tab]();
+  $('screen').innerHTML=v;
+  if(S.tab==='chat'){const sc=$('screen');sc.style.scrollBehavior='auto';sc.scrollTop=sc.scrollHeight;sc.style.scrollBehavior='';if(S.chatFocus){S.chatFocus=false;$('chatIn').focus()}}
+}
+
+/* Overlays */
+let toastT;
+function toast(msg){clearTimeout(toastT);const el=document.createElement('div');el.className='toast';el.setAttribute('role','status');el.textContent=msg;
+  document.querySelectorAll('.toast').forEach(x=>x.remove());$('phone').appendChild(el);toastT=setTimeout(()=>el.remove(),3200)}
+function showPush(title,text,action){
+  document.querySelectorAll('.push').forEach(x=>x.remove());
+  const b=document.createElement('button');b.className='push';b.dataset.action=action||'';
+  b.innerHTML=`<img class="logo" src="${LOGO}" alt=""><span style="min-width:0"><b>GPSE · ${title}</b> <span class="sim">szimulált push</span><span class="ptxt">${text}</span></span>`;
+  $('phone').appendChild(b); setTimeout(()=>b.remove(),7000);
+}
+let payMethod='card';
+function paySheet(step){
+  const d=D(), cfg=d.cfg;
+  let inner;
+  if(step==='processing') inner=`<div class="spin" aria-label="Feldolgozás"></div><p style="text-align:center;margin:0">Fizetés feldolgozása…</p>`;
+  else if(step==='done'){const p=d.pay[ME]['2026-12'];inner=`<div class="okmark">${IC.check}</div><h3 class="h2" style="text-align:center">Köszönjük, fizetve!</h3>
+    <div class="card" style="background:var(--surface-2)"><div class="row"><span class="muted">Összeg</span><span class="spacer"></span><b class="num">${ft(cfg.fee)}</b></div><div class="row"><span class="muted">Számla</span><span class="spacer"></span><b class="num">${p.invoice}</b></div>
+    <div style="font-size:15px">A számlát a számlázz.hu kiállította és elküldte e-mailben. <span class="sim">szimulált</span></div></div>
+    <button class="btn btn-primary btn-block" data-action="closeSheet">Kész</button>`}
+  else {
+    const m=[['card','VISA','Mentett kártya','•••• 4821'],['gpay','G Pay','Google Pay',''],['apay','Pay','Apple Pay','']];
+    inner=`<div class="grab"></div><div><p class="eyebrow">Tagdíj · 2026. december</p><h3 class="h2">${cfg.full}</h3></div>
+      <div class="row"><span class="muted">Fizetendő</span><span class="spacer"></span><span class="count num" style="font-size:32px">${ft(cfg.fee)}</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px">${m.map(([k,ic,l,x])=>`<button class="method" data-action="method" data-v="${k}" aria-pressed="${payMethod===k}"><span class="ic">${ic}</span><span style="font-weight:600">${l}</span><span class="spacer"></span><span class="muted num">${x}</span></button>`).join('')}</div>
+      <p class="muted" style="margin:0;font-size:14px">Számla neve és e-mail címe a profilból. Fizetés után a számlázz.hu automatikusan küldi a számlát. <span class="sim">szimulált</span></p>
+      <button class="btn btn-primary btn-block" data-action="doPay">Fizetek ${ft(cfg.fee)}</button>
+      <button class="btn btn-ghost btn-block" data-action="closeSheet">Mégse</button>`;
+  }
+  $('layer').innerHTML=`<div class="overlay" data-action="closeOverlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="Tagdíj fizetés">${inner}</div></div>`;
+}
+
+/* Actions */
+function injure(id){
+  const d=D(), m=memberOf(id), day=(S.now||TODAY).slice(0,10); m.inj=day; m.injHist.push(day); S.confirm=null;
+  const moved=[];
+  d.trainings.filter(t=>t.status==='upcoming'&&!isLocked(t)).forEach(t=>{
+    const was=t.signups.includes(id); t.signups=t.signups.filter(x=>x!==id); t.waitlist=t.waitlist.filter(x=>x!==id);
+    t.declined=(t.declined||[]).filter(x=>x.id!==id); t.declined.push({id,why:'inj'}); t.resp=t.resp||[]; if(!t.resp.includes(id)) t.resp.push(id);
+    if(was&&t.waitlist.length){const up=t.waitlist.shift();t.signups.push(up);moved.push(nameOf(up))}
+  });
+  chatSys('inj',id,id===ME||S.role!=='admin'?`${m.name} sérültnek jelentette magát. A következő edzéseken nem számolunk vele.`:`${m.name} sérültnek jelölve (admin). A következő edzéseken nem számolunk vele.`);
+  toast((id===ME?'Sérülést jeleztél. Jobbulást!':`${m.name} sérültnek jelölve.`)+' A sorozat nullázódott.'+(moved.length?` ${moved.join(', ')} a várólistáról bekerült.`:''));
+  render();
+}
+
+function find(id){return D().trainings.find(t=>t.id===id)}
+const A={
+  section(v){S.section=v;S.confirm=null;render();if(S.tab!=='chat')$('screen').scrollTop=0},
+  role(v){if(v==='admin'&&!isAdmin()){toast('Ebben a szakosztályban nem vagy admin.');return} S.role=v; if(v==='admin'){S.tab='admin';} else if(S.tab==='admin') S.tab='trainings'; render()},
+  tab(v){S.tab=v;S.confirm=null;render();if(v!=='chat')$('screen').scrollTop=0},
+  lb(v){S.lbPeriod=v;render()},
+  join(_,el){const t=find(el.dataset.id),cfg=D().cfg; if(isLocked(t)){toast('Ez az edzés már lezárult.');render();return}
+    t.declined=(t.declined||[]).filter(x=>x.id!==ME);
+    if(t.signups.length<cfg.max){t.signups.push(ME);const n=t.signups.length;
+      toast(n===cfg.min?`Jelentkeztél ${n}.-ként. Megvan a ${cfg.min} fő, az edzés összejön!`:`Jelentkeztél, te vagy a ${n}. fő.`);
+      if(n===cfg.min) setTimeout(()=>showPush('Összejött az edzés',`${dateBits(t.date).long}: megvan a ${cfg.min} fő. Mindenki kap értesítést.`),900);
+    } else {t.waitlist.push(ME);toast(`Várólistán vagy, ${t.waitlist.length}. helyen. Szólunk, ha felszabadul hely.`)}
+    render()},
+  askLeave(_,el){S.confirm=el.dataset.id;render()},
+  info(_,el){S.info = S.info===el.dataset.id ? null : el.dataset.id; render()},
+  roster(_,el){rosterSheet(el.dataset.id)},
+  rview(v,el){S.rosterView=v; rosterSheet(el.dataset.id)},
+  askDecline(_,el){declineSheet(el.dataset.id)},
+  decline(v,el){const t=find(el.dataset.id),cfg=D().cfg; $('layer').innerHTML='';
+    if(isLocked(t)){toast('Ez az edzés már lezárult, szólj egy adminnak.');render();return}
+    if(v==='inj'){injure(ME);return}
+    const was=t.signups.includes(ME); t.signups=t.signups.filter(x=>x!==ME); t.waitlist=t.waitlist.filter(x=>x!==ME);
+    t.declined=(t.declined||[]).filter(x=>x.id!==ME); t.declined.push({id:ME,why:'busy'});
+    if(was&&t.waitlist.length){const up=t.waitlist.shift();t.signups.push(up);toast(`Jelezted, hogy nem jössz. ${nameOf(up)} a várólistáról bekerült.`);setTimeout(()=>showPush('Felszabadult hely',`${nameOf(up)} értesítést kapott: bekerült a ${dateBits(t.date).long} edzésre.`),900)}
+    else toast(was&&t.signups.length<cfg.min?`Jelezted, hogy nem jössz. Most ${t.signups.length} fő van, még ${cfg.min-t.signups.length} kell.`:'Jelezted, hogy nem jössz. Rád most nem számolunk.');
+    render()},
+  cancelNo(){S.confirm=null;render()},
+  leave(_,el){const t=find(el.dataset.id),cfg=D().cfg;S.confirm=null; if(isLocked(t)){toast('Ez az edzés már lezárult, szólj egy adminnak.');render();return}
+    if(t.waitlist.includes(ME)){t.waitlist=t.waitlist.filter(x=>x!==ME);toast('Lekerültél a várólistáról.');}
+    else{t.signups=t.signups.filter(x=>x!==ME);
+      if(t.waitlist.length){const up=t.waitlist.shift();t.signups.push(up);toast(`Lemondtad. ${nameOf(up)} a várólistáról bekerült a helyedre.`);setTimeout(()=>showPush('Felszabadult hely',`${nameOf(up)} értesítést kapott: bekerült a ${dateBits(t.date).long} edzésre.`),900)}
+      else toast(t.signups.length<cfg.min?`Lemondtad. Most ${t.signups.length} fő van, még ${cfg.min-t.signups.length} kell.`:'Lemondtad. A sorszámok automatikusan frissültek.')}
+    render()},
+  pay(){payMethod='card';paySheet()},
+  method(v){payMethod=v;paySheet()},
+  doPay(){paySheet('processing');setTimeout(()=>{const d=D();d.pay[ME]['2026-12']={paid:true,invoice:'GPSE-2026-'+String(d.invoiceSeq++).padStart(4,'0'),date:TODAY};paySheet('done');render()},1300)},
+  closeSheet(){$('layer').innerHTML=''},
+  closeOverlay(_,el,e){if(e.target===el) $('layer').innerHTML=''},
+  push(){const d=D();if(d.pay[ME]['2026-12'].paid) showPush('Tagdíj','A decemberi tagdíjad már rendezve. Köszönjük!');
+    else showPush('Decemberi tagdíj',`Esedékes a ${d.cfg.name.toLowerCase()} tagdíj: ${ft(d.cfg.fee)}. Koppints, és két kattintással fizetsz.`,'pushPay')},
+  pushPay(_,el){el.remove();S.tab='fee';render();A.pay()},
+  att(_,el){const s=S.adminSel[el.dataset.t];el.checked?s.add(el.dataset.id):s.delete(el.dataset.id);render()},
+  addAtt(_,el){const sel=$('add-'+el.dataset.t);if(!sel.value)return;S.adminSel[el.dataset.t].add(sel.value);render()},
+  approve(_,el){const t=find(el.dataset.id);const before=streakOf(ME);t.attended=[...S.adminSel[t.id]];t.status='approved';const after=streakOf(ME);
+    const cfg=D().cfg; let msg=`Jóváhagyva: ${t.attended.length} fő volt jelen.`;
+    if(after>=5&&before<5) msg+=` Marcell elérte az 5-ös sorozatot: ${cfg.fiveName}!`; else if(after>=3&&before<3) msg+=' Marcell lángot kapott!';
+    toast(msg);render()},
+  remind(){const n=D().members.filter(m=>!D().pay[m.id]['2026-12'].paid).length;toast(`Emlékeztető push elküldve ${n} tagnak (szimulált).`)},
+  cfg(){},
+  askInj(){S.confirm='inj';render()},
+  lbcat(v){S.lbCat=v;render()},
+  invite(){inviteSheet()},
+  sendInvite(){const v=($('invEmail').value||'').trim().toLowerCase(), d=D();
+    if(!EMAIL_RE.test(v)){inviteSheet('Adj meg egy érvényes e-mail címet, például nev@example.com.',v);return}
+    if(d.invites.some(x=>x.email===v)){inviteSheet('Erre a címre már küldtél meghívót.',v);return}
+    d.invites.unshift({email:v,status:'pending',from:ME,date:TODAY}); $('layer').innerHTML=''; S.tab='profile'; render();
+    toast(`Meghívó elküldve: ${v} (szimulált). Ha csatlakozik, Free Agentként kerül a szakosztályba.`)},
+  openInvite(_,el){onboardSheet(+el.dataset.id)},
+  onboardNext(_,el){onboardSheet(+el.dataset.id,'name')},
+  acceptInvite(_,el){const i=+el.dataset.id, d=D(), x=d.invites[i], nm=($('invName').value||'').trim().replace(/\s+/g,' ');
+    if(nm.split(' ').length<2||nm.length<5){onboardSheet(i,'name','Add meg a teljes neved, vezeték- és keresztnévvel.',nm);return}
+    const id=d.cfg.key+'new'+d.members.length; d.members.push({id,name:nm,p:.5,status:'fa',inj:null,injHist:[]});
+    d.pay[id]={}; for(let mo=1;mo<=12;mo++) d.pay[id]['2026-'+String(mo).padStart(2,'0')]={paid:false};
+    x.status='joined'; x.name=nm; $('layer').innerHTML=''; render();
+    toast(`${nm} csatlakozott a ${d.cfg.name.toLowerCase()} szakosztályhoz Free Agentként.`)},
+  joinRoster(){toast('Tagfelvételi kérésed elküldtük a szakosztály adminjainak (szimulált).')},
+  toggleMeFA(){const m=memberOf(ME);m.status=m.status==='roster'?'fa':'roster';S.tab='profile';render();$('screen').scrollTop=0;toast(m.status==='fa'?'Most Free Agentként látod az appot.':'Újra Roster Player vagy.')},
+  setStatus(_,el){const m=memberOf(el.dataset.id);m.status=m.status==='roster'?'fa':'roster';toast(`${m.name}: ${STATUS[m.status][0]} (${STATUS[m.status][1]}). Fast Break keret: ${fbLimit()}.`);render()},
+  injure(_,el){injure(el.dataset.id)},
+  send(){const el=$('chatIn');const v=el.value.trim();if(!v)return;chatOf().push({who:ME,ts:(S.now||TODAY+'T'+new Date().toTimeString().slice(0,5)).slice(0,16),text:v});S.chatFocus=true;render()},
+  noop(){},
+  injureSel(){const v=$('newInj').value;if(v)injure(v)},
+  recover(_,el){const m=memberOf(el.dataset.id);m.inj=null;chatSys('rec',m.id,`${m.name} újra bevethető, mostantól ismét jelentkezhet az edzésekre.`); D().trainings.filter(t=>t.status==='upcoming'&&!isLocked(t)).forEach(t=>{t.declined=(t.declined||[]).filter(x=>!(x.id===m.id&&x.why==='inj'))});S.confirm=null;toast(el.dataset.id===ME?'Örülünk, hogy újra edzésképes vagy! Jelentkezhetsz az edzésekre.':`${m.name} újra edzésképes.`);render()},
+  timeJump(){const d=S.data.kosar;S.section='kosar';const t=d.trainings.find(x=>x.status==='upcoming');const st=new Date(t.date+'T'+d.cfg.time.slice(0,5)+':00');const n=new Date(st.getTime()-10*60000);
+    S.now=t.date+'T'+hm(n)+':00';S.tab='trainings';S.confirm=null;render();$('screen').scrollTop=0;toast(`Szimulált idő: ${hm(n)}, a csütörtöki edzés lezárult.`)},
+  timeReset(){S.now=null;render();toast('Vissza a mai napra.')},
+  addAdmin(){const v=$('newAdmin').value;if(!v)return;D().cfg.admins.push(v);toast(`${nameOf(v)} mostantól admin.`);render()},
+  rmAdmin(_,el){const c=D().cfg;if(c.admins.length<2)return;c.admins=c.admins.filter(x=>x!==el.dataset.id);toast(`${nameOf(el.dataset.id)} már nem admin.`);
+    if(el.dataset.id===ME){S.role='player';S.tab='trainings'}render()}
+};
+['join','decline'].forEach(k=>{const f=A[k];A[k]=function(v,el,e){const t=find(el.dataset.id); if(!t){f(v,el,e);return}
+  t.resp=t.resp||[]; const b0=badgesOf(t); f(v,el,e);
+  if(!t.resp.includes(ME)&&(t.signups.includes(ME)||t.waitlist.includes(ME)||declOf(t,ME))) t.resp.push(ME);
+  render(); const b1=badgesOf(t);
+  if(b1.s5.includes(ME)&&!b0.s5.includes(ME)) setTimeout(()=>toast('Starting Five! Az első öt között jelentkeztél erre az edzésre.'),1400);
+  else if(b1.fb.includes(ME)&&!b0.fb.includes(ME)) setTimeout(()=>toast('Fast Break! Gyorsan válaszoltál erre az edzésre.'),1400);
+  else if(b0.s5.includes(ME)&&!b1.s5.includes(ME)){const nx=b1.s5.find(x=>!b0.s5.includes(x)); if(nx) setTimeout(()=>toast(`Elveszítetted a Starting Five jelvényt, ${nameOf(nx)} kapta meg.`),1400)}
+}});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-action]'); if(!el||el.tagName==='INPUT')return;
+  const fn=A[el.dataset.action]; if(fn) fn(el.dataset.v,el,e);
+});
+document.addEventListener('keydown',e=>{if(e.target.id==='chatIn'&&e.key==='Enter'){e.preventDefault();A.send()}});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.action==='att') A.att(null,el);
+  if(el.dataset.action==='cfg'){const c=D().cfg;const mn=+$('cfgMin').value,mx=+$('cfgMax').value,fee=+$('cfgFee').value;
+    if(mn>0&&mx>=mn){c.min=mn;c.max=mx;} if(fee>0)c.fee=fee; toast(`Mentve: ${c.min}–${c.max} fő, ${ft(c.fee)}/hó.`);render()}
+});
+
+$('hdrLogo').src=LOGO; $('notesLogo').src=LOGO;
+IC.s5=bi('s5');IC.fb=bi('fb');IC.inj=bi('inj');
+$('lgInj').innerHTML=bi('inj',22);
+$('lgS5').innerHTML=big(IC.s5,22);$('lgFb').innerHTML=big(IC.fb,22);
+$('lgFlame').innerHTML=flameSVG(22);
+$('lgBall').innerHTML=fiveSVG('ball',22);
+render();
+setTimeout(()=>{if(!S.pushShown){S.pushShown=true;A.push()}},1600);
+})();
+</script>
+
+</body></html>
